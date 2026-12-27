@@ -34,7 +34,7 @@ def get_stock_data(ticker_name: str, start_date="2006-09-01", end_date = None) -
 
     return data
 
-def save_data_to_csv(df_stock: pd.DataFrame, stock_name: str, location: str, file_path: str = "data/yfinance_data") -> None:
+def save_data_to_csv(df_stock: pd.DataFrame, stock_name: str, location: str, file_path: str = "data/raw/yfinance_data") -> None:
     """
     Receives a DataFrame with stock data, a stock name, a location, and a file path.
     Saves the DataFrame to a CSV file at the specified file path.

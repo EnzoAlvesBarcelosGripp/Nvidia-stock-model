@@ -62,9 +62,8 @@ if __name__ == "__main__":
         "^GSPC": "USA",
         "^NDX": "USA",
         "^SOX": "USA",
-        "^VIX": "USA",
-        "RSP": "USA"
-    } # S&P 500, Nasdaq-100, PHLX Semiconductor, CBOE Volatility Index, Invesco S&P 500 Equal Weight ETF 
+        "^VIX": "USA"
+    } # S&P 500, Nasdaq-100, PHLX Semiconductor, CBOE Volatility Index
 
 
     diferents_types = [suppliers_ticker,sector_ticker ]

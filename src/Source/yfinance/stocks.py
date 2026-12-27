@@ -52,30 +52,11 @@ def save_data_to_csv(df_stock: pd.DataFrame, stock_name: str, location: str, fil
     df_stock.to_csv(file_path)
 
 if __name__ == "__main__":
-    competitors_ticker = {
-        "AMD": "USA",
-        "AVGO": "USA",
-        "INTC": "USA",
-        "MRVL": "USA",
-        "QCOM": "USA",
-    } # AMD, Broadcom, Intel, Marvell, Qualcomm
     suppliers_ticker = {
-        "TSM": "USA",
         "2330.TW": "Taiwan",
         "000660.KS": "South_Korea",
         "005930.KS": "South_Korea",
-        "MU": "USA",
-    } # TSMC, TSMC taipe,SK hynix, Samsung, Micron
-
-    nvidia = {"NVDA":"USA"}
-
-    hyperscalers_ticker = {
-        "MSFT" : "USA",
-        "GOOGL": "USA",
-        "AMZN": "USA",
-        "META":"USA",
-        "ORCL" : "USA"
-    } # Microsoft, Alphabet, Amazon, Meta, Oracle
+    } #  TSMC taipe,SK hynix, Samsung,
 
     sector_ticker = {
         "^GSPC": "USA",
@@ -85,22 +66,8 @@ if __name__ == "__main__":
         "RSP": "USA"
     } # S&P 500, Nasdaq-100, PHLX Semiconductor, CBOE Volatility Index, Invesco S&P 500 Equal Weight ETF 
 
-    custumer_ticker = {
-        "DELL" : "USA",
-        "SMCI" : "USA",
-        "HPE" : "USA",
-    } # Dell, Supermicro, Hewlett Packard Enterprise
 
-    rate_ticker = {
-        "^TNX": "USA"
-    } # CBOE 10 Year Treasury Note Yield Index
-
-    fx_ticker = {
-        "TWD=X": "Taiwan",
-        "KRW=X": "South_Korea"
-    } # Foreign Exchange Taiwan, Foreign Exchange South Korea
-
-    diferents_types = [competitors_ticker, suppliers_ticker, nvidia,custumer_ticker,sector_ticker, hyperscalers_ticker, rate_ticker, fx_ticker ]
+    diferents_types = [suppliers_ticker,sector_ticker ]
     for group in diferents_types:
         for name, location in group.items():
             df = get_stock_data(name)

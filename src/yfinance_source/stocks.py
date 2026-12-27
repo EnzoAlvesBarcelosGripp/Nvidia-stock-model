@@ -39,8 +39,11 @@ def save_data_to_csv(df_stock: pd.DataFrame, stock_name: str, location: str, fil
     Receives a DataFrame with stock data, a stock name, a location, and a file path.
     Saves the DataFrame to a CSV file at the specified file path.
     """
-    file_path = PROJECT_ROOT / Path(file_path) / location / stock_name
-
+    if stock_name[0] != '^':
+        file_path = PROJECT_ROOT / Path(file_path) / location / stock_name
+    else:
+        stock_name = stock_name[1:]
+        file_path = PROJECT_ROOT / Path(file_path) / location / stock_name
     file_path.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -64,7 +67,40 @@ if __name__ == "__main__":
         "MU": "USA",
     } # TSMC, TSMC taipe,SK hynix, Samsung, Micron
 
-    diferents_types = [competitors_ticker, suppliers_ticker]
+    nvidia = {"NVDA":"USA"}
+
+    hyperscalers_ticker = {
+        "MSFT" : "USA",
+        "GOOGL": "USA",
+        "AMZN": "USA",
+        "META":"USA",
+        "ORCL" : "USA"
+    } # Microsoft, Alphabet, Amazon, Meta, Oracle
+
+    sector_ticker = {
+        "^GSPC": "USA",
+        "^NDX": "USA",
+        "^SOX": "USA",
+        "^VIX": "USA",
+        "RSP": "USA"
+    } # S&P 500, Nasdaq-100, PHLX Semiconductor, CBOE Volatility Index, Invesco S&P 500 Equal Weight ETF 
+
+    custumer_ticker = {
+        "DELL" : "USA",
+        "SMCI" : "USA",
+        "HPE" : "USA",
+    } # Dell, Supermicro, Hewlett Packard Enterprise
+
+    rate_ticker = {
+        "^TNX": "USA"
+    } # CBOE 10 Year Treasury Note Yield Index
+
+    fx_ticker = {
+        "TWD=X": "Taiwan",
+        "KRW=X": "South_Korea"
+    } # Foreign Exchange Taiwan, Foreign Exchange South Korea
+
+    diferents_types = [competitors_ticker, suppliers_ticker, nvidia,custumer_ticker,sector_ticker, hyperscalers_ticker, rate_ticker, fx_ticker ]
     for group in diferents_types:
         for name, location in group.items():
             df = get_stock_data(name)

@@ -7,7 +7,7 @@ import pandas as pd
 
 yf.config.debug.hide_exceptions = False
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 def get_stock_data(ticker_name: str, start_date="2006-09-01", end_date = None) -> pd.DataFrame:
     """

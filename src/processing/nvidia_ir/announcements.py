@@ -1,6 +1,6 @@
 """Earnings-call announcements: when NVIDIA announced the date of each quarterly call.
 
-Reads the latest data/raw/nvidia_ir_data/NVDA/NVDA_press_releases_*.csv (Source/nvidia_ir/newsroom.py)
+Reads the latest data/raw/nvidia_ir_data/USA/NVDA/NVDA_press_releases_*.csv (Source/nvidia_ir/newsroom.py)
 and writes data/processed/calendar/NVDA_announcements.csv.
 
 Releases whose summary lacks the call date are opened one by one (a few requests). Use --no-fetch to skip that.
@@ -11,15 +11,15 @@ available_date : first business day after announced_on = the earliest day a feat
 import re
 import time
 from datetime import date
-from pathlib import Path
 
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 from pandas.tseries.offsets import BDay
 
-PROJECT_ROOT = next(p for p in Path(__file__).resolve().parents if (p / "requirements.txt").exists())
-RAW_DIR = "data/raw/nvidia_ir_data/NVDA"
+from src.utils.io import PROJECT_ROOT, latest_file
+
+RAW_DIR = "data/raw/nvidia_ir_data/USA/NVDA"
 OUT_DIR = "data/processed/calendar"
 HEADERS = {"User-Agent": "Nvidia-stock-model (study project)", "Accept-Encoding": "gzip, deflate"}
 
@@ -34,11 +34,12 @@ RE_QUARTER = re.compile(r"(?P<q>first|second|third|fourth)[\s-]+quarter", re.I)
 RE_FY = re.compile(r"fiscal\s+(?:year\s+)?(?P<fy>20\d{2})", re.I)
 
 
-def _latest_index(root: Path = PROJECT_ROOT) -> pd.DataFrame:
-    files = sorted((root / RAW_DIR).glob("NVDA_press_releases_*.csv"))
-    if not files:
-        raise FileNotFoundError("No press release CSV. Run Source/nvidia_ir/newsroom.py first.")
-    return pd.read_csv(files[-1], parse_dates=["date"]).fillna({"description": ""})
+def _latest_index() -> pd.DataFrame:
+    try:
+        path = latest_file(RAW_DIR, "NVDA_press_releases_*.csv")
+    except FileNotFoundError as e:
+        raise FileNotFoundError(f"{e}. Run: python -m src.Source.nvidia_ir.newsroom") from e
+    return pd.read_csv(path, parse_dates=["date"]).fillna({"description": ""})
 
 
 def parse_text(title: str, text: str, announced_on: pd.Timestamp) -> dict:

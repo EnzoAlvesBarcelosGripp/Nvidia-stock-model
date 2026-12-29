@@ -1,36 +1,21 @@
 import logging
-import os
 import time
-from pathlib import Path 
-from datetime import datetime
 
 import pandas as pd
 import requests
-from dotenv import load_dotenv
 
-load_dotenv()
-API_KEY = os.getenv("TIINGO_API_KEY")
-if not API_KEY:
-    raise RuntimeError("TIINGO_API_KEY not found. Check your .env file.")
+from src.utils.config import require_env
+from src.utils.io import save_raw_csv
+
+API_KEY = require_env("TIINGO_API_KEY")
 
 BASE_URL = "https://api.tiingo.com/tiingo/daily"
 HEADERS = {"Authorization": f"Token {API_KEY}"}
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+RAW_PATH = "data/raw/tiingo_data"
 
 
 class TiingoRateLimitError(Exception):
     """Raised when Tiingo keeps answering 429 after the retries."""
-
-def _save_data_to_csv(df: pd.DataFrame, ticker: str, location: str, kind: str,
-                      base_path: str = "data/raw/tiingo_data") -> None:    
-    """
-    Receives a DataFrame with stock data, a stock name, a location, and a file path.
-    Saves the DataFrame to a CSV file at the specified file path.
-    """
-    folder = PROJECT_ROOT / Path(base_path) / location / ticker
-    folder.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    df.to_csv(folder / f"{ticker}_{kind}_{timestamp}.csv", index=False)
 
 def _get(url: str, params: dict | None = None, max_attempts: int = 3):
     for attempt in range(1, max_attempts + 1):
@@ -66,7 +51,7 @@ def download_all(groups: list[dict]) -> list[str]:
 def get_ticker_metadata(ticker: str, location: str) -> pd.DataFrame:
     data = _get(f"{BASE_URL}/{ticker}")
     df = pd.DataFrame([data]) 
-    _save_data_to_csv(df,ticker,location,"metadata")
+    save_raw_csv(df, ticker, RAW_PATH, location, kind="metadata")
     return df      # metadata is a single dict
 
 
@@ -76,7 +61,7 @@ def get_ticker_prices(ticker: str, location: str ,start_date="2006-09-01", end_d
         params["endDate"] = end_date
     data = _get(f"{BASE_URL}/{ticker}/prices", params)
     df = pd.DataFrame(data) 
-    _save_data_to_csv(df,ticker,location,"prices")
+    save_raw_csv(df, ticker, RAW_PATH, location, kind="prices")
     return df        # prices are a list of dicts
 
 
@@ -99,4 +84,4 @@ if __name__ == "__main__":
 
     pending = download_all(groups)
     if pending:
-        logging.warning("Not downloaded: %s", pending)
+        logging.warning("Not downloaded: %s", pending)

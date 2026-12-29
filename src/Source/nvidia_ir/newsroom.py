@@ -1,7 +1,7 @@
 """Downloads the index of NVIDIA press releases (date, title, link, summary).
 
 Source: https://nvidianews.nvidia.com/news?c=21926&page=N  (c=21926 is the 'Press releases' category).
-Output: data/raw/nvidia_ir_data/NVDA/NVDA_press_releases_<timestamp>.csv
+Output: data/raw/nvidia_ir_data/USA/NVDA/NVDA_press_releases_<timestamp>.csv
 
 The index shows only the publication DAY (no time of day).
 Use --max-pages 3 for a quick update; without it, all pages are read (1 request per second).
@@ -11,14 +11,15 @@ import logging
 import re
 import time
 from datetime import datetime
-from pathlib import Path
 from urllib.parse import urljoin
 
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
-PROJECT_ROOT = next(p for p in Path(__file__).resolve().parents if (p / "requirements.txt").exists())
+from src.utils.io import save_raw_csv
+
+RAW_PATH = "data/raw/nvidia_ir_data"
 BASE_URL = "https://nvidianews.nvidia.com"
 LIST_URL = BASE_URL + "/news"
 CATEGORY_PRESS_RELEASES = 21926
@@ -29,16 +30,6 @@ SAFETY_MAX_PAGES = 300
 
 class NewsroomAccessError(Exception):
     """403/429: blocked or rate limited. Retrying right away makes it worse."""
-
-
-def _save_data_to_csv(df: pd.DataFrame, ticker: str, kind: str,
-                      base_path: str = "data/raw/nvidia_ir_data") -> Path:
-    folder = PROJECT_ROOT / Path(base_path) / ticker
-    folder.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    path = folder / f"{ticker}_{kind}_{timestamp}.csv"
-    df.to_csv(path, index=False)
-    return path
 
 
 def _get(url: str, params: dict | None = None, max_attempts: int = 3) -> str:
@@ -127,6 +118,6 @@ if __name__ == "__main__":
     except requests.exceptions.RequestException as e:
         raise SystemExit(f"request failed: {type(e).__name__}")
 
-    path = _save_data_to_csv(index, "NVDA", "press_releases")
+    path = save_raw_csv(index, "NVDA", RAW_PATH, kind="press_releases")
     print(f"{len(index)} press releases, {index['date'].min().date()} -> {index['date'].max().date()}")
     print("saved:", path)

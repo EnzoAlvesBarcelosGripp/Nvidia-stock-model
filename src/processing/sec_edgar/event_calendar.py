@@ -1,29 +1,20 @@
-from pathlib import Path
-
 import pandas as pd
 
+from src.utils.io import PROJECT_ROOT, latest_file
 
-
-def _find_project_root() -> Path:
-    """Walk up from this file until the folder that holds requirements.txt (or .git)."""
-    for folder in Path(__file__).resolve().parents:
-        if (folder / "requirements.txt").exists() or (folder / ".git").exists():
-            return folder
-    raise RuntimeError("Project root not found (no requirements.txt or .git above this file).")
-
-
-PROJECT_ROOT = _find_project_root()
 RAW_DIR = "data/raw/sec_edgar_data/USA"
 OUT_DIR = "data/processed/calendar"
 MARKET_TZ = "America/New_York"
 PREANNOUNCEMENT_GAP_DAYS = 60   # an off-hours release followed by another one within this window is an extra
 
 
-def _latest_submissions(ticker: str, root: Path = PROJECT_ROOT) -> pd.DataFrame:
-    files = sorted((root / RAW_DIR / ticker).glob(f"{ticker}_submissions_*.csv"))
-    if not files:
-        raise FileNotFoundError(f"No submissions CSV for {ticker}. Run Source/sec_edgar/filings.py first.")
-    return pd.read_csv(files[-1], dtype=str)
+def _latest_submissions(ticker: str) -> pd.DataFrame:
+    try:
+        path = latest_file(f"{RAW_DIR}/{ticker}", f"{ticker}_submissions_*.csv")
+    except FileNotFoundError as e:
+        raise FileNotFoundError(f"{e}. Run: python -m src.Source.sec_edgar.filings") from e
+    # dtype=str keeps 'items' as text ("2.02") and the leading zeros of the accession numbers
+    return pd.read_csv(path, dtype=str)
 
 
 def earnings_dates(submissions: pd.DataFrame) -> pd.DataFrame:

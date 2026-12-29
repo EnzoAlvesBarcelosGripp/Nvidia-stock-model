@@ -13,11 +13,11 @@ Rule rows: available_date = date - RULE_LEAD_DAYS (observed minimum lead is 14 d
 Preannouncements are NOT here (they were not scheduled); they stay in NVDA_earnings.csv for validation.
 """
 import argparse
-from pathlib import Path
 
 import pandas as pd
 
-PROJECT_ROOT = next(p for p in Path(__file__).resolve().parents if (p / "requirements.txt").exists())
+from src.utils.io import PROJECT_ROOT
+
 CAL_DIR = "data/processed/calendar"
 RULE_LEAD_DAYS = 10
 

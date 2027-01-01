@@ -83,7 +83,8 @@ if __name__ == "__main__":
     for group in prices_types:
         for name, location in group.items():
             df_prices = get_price_history(name)
-            save_raw_csv(df_prices, name.removeprefix("^"), RAW_PATH, location, index=True)
+            save_raw_csv(df_prices, name.removeprefix("^"), RAW_PATH, location,
+                        index=True)
             time.sleep(2) # helps to avoid a request error
 
     for group in earning_date_types:
@@ -91,11 +92,4 @@ if __name__ == "__main__":
             df_earning = get_earnings_dates(name)
             path = save_raw_csv(df_earning, name, RAW_PATH, location,
                                 kind="earnings_dates", index=True)
-
-            print(f"{name}: {len(df_earning)} rows, "
-                  f"{df_earning.index.min()} -> {df_earning.index.max()}")
-            print("with reported EPS:", df_earning["Reported EPS"].notna().sum())
-            print("duplicated dates:", df_earning.index.duplicated().sum())
-            print("columns:", list(df_earning.columns))
-            print("saved:", path)
             time.sleep(2) # helps to avoid a request error

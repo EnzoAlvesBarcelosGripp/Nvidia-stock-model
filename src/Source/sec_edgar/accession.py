@@ -5,13 +5,13 @@ import time
 import requests
 import pandas as pd
 
-from src.Source.sec_edgar.filings import _get, RAW_PATH, SecAPIError, SecAccessError
+from src.source.sec_edgar.filings import _get, RAW_PATH, SecAPIError, SecAccessError
 
 URL_ARCHIVES = "https://www.sec.gov/Archives/edgar/data"
 EARNINGS = Path(r"data\processed\calendar")
 
 
-def get_acession(ticker: str, cik: int, location: str = "USA") -> None:
+def get_accession(ticker: str, cik: int, location: str = "USA") -> None:
     """
 
     """
@@ -41,7 +41,7 @@ if __name__ == "__main__":
     tickers = {"NVDA": 1045810}
     for ticker, cik in tickers.items():
         try:
-            get_acession(ticker,cik)
+            get_accession(ticker,cik)
 
         except SecAccessError as e:
             logging.error("%s blocked: %s", ticker, e)

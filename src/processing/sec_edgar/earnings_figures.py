@@ -234,6 +234,7 @@ REVENUE_TEXT_PATTERN = re.compile(
     re.IGNORECASE,
 )
 UNITS_TO_MILLIONS = {"in thousands": 1 / 1000, "in millions": 1.0, "in billions": 1000.0}
+UNIT_WORDS_TO_MILLIONS = {"million": 1.0, "billion": 1000.0}
 
 
 def _table_unit(table: list[list[str]]) -> float | None:
@@ -303,19 +304,54 @@ def revenue(tables: list[list[list[str]]], text: str) -> tuple[float | None, str
         return approx, "summary"
 
     # 4. Text: least reliable (it can pick the fiscal year or a segment), so it comes last.
-    match = REVENUE_TEXT_PATTERN.search(text)
-    if match:
-        value = float(match.group("value").replace(",", ""))
-        if match.group("unit").lower() == "billion":
-            value *= 1000
-        return value, "text"
+    #    Sentences about the outlook ("lowering our revenue guidance ... to $2.2 billion")
+    #    are not revenue: they are read by revised_guidance().
+    for match in REVENUE_TEXT_PATTERN.finditer(text):
+        if re.search(r"guidance|outlook|expected", match.group(0), re.IGNORECASE):
+            continue
+        return _to_millions(match.group("value"), match.group("unit")), "text"
 
     return None, None
 
 
+def _to_millions(value: str, unit: str) -> float:
+    """'6.70', 'billion' -> 6700.0"""
+    return float(value.replace(",", "")) * UNIT_WORDS_TO_MILLIONS[unit.lower()]
+
+
+PRELIMINARY_REVENUE_PATTERN = re.compile(
+    r"preliminary[^$.]{0,80}?revenue[^$.]{0,20}?(?:of|was|is|to be)\s+(?:approximately\s+)?"
+    r"\$(?P<value>[\d,.]+)\s+(?P<unit>billion|million)",
+    re.IGNORECASE,
+)
+REVISED_GUIDANCE_PATTERN = re.compile(
+    r"(?:lower|lowering|lowered|raise|raising|raised|revise|revising|revised|update|updating|updated)\s+"
+    r"(?:its\s+|our\s+)?(?:revenue\s+)?(?:guidance|outlook)[^$]{0,120}?to\s+(?:approximately\s+)?"
+    r"\$(?P<value>[\d,.]+)\s+(?P<unit>billion|million)",
+    re.IGNORECASE,
+)
+
+
+def preliminary_revenue(text: str) -> float | None:
+    """
+    Revenue announced as preliminary, before the quarterly report
+    ("Preliminary second quarter revenue of $6.70 billion", 2022-08-08). In millions of dollars.
+    """
+    match = PRELIMINARY_REVENUE_PATTERN.search(text)
+    return _to_millions(match.group("value"), match.group("unit")) if match else None
+
+
+def revised_guidance(text: str) -> float | None:
+    """
+    A revision of the outlook for the quarter in progress
+    ("We are lowering our revenue guidance ... to $2.2 billion", 2019-01-28). In millions of dollars.
+    """
+    match = REVISED_GUIDANCE_PATTERN.search(text)
+    return _to_millions(match.group("value"), match.group("unit")) if match else None
+
+
 
 NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
-UNIT_WORDS_TO_MILLIONS = {"million": 1.0, "billion": 1000.0}
 _PCT = r"(?:one|two|three|four|five|\d+(?:\.\d+)?)"
 
 GUIDANCE_PATTERNS = [
@@ -416,6 +452,8 @@ def extract_figures(accession: str) -> dict:
         "guide_value_musd": guide_value,
         "guide_pct": guide_pct,
         "guide_rule": guide_rule,
+        "preliminary_revenue_musd": preliminary_revenue(text),
+        "revised_guide_musd": revised_guidance(text),
     }
 
 
@@ -446,3 +484,25 @@ if __name__ == "__main__":
 
     output_path = CALENDAR_DIR / f"{ticker}_earnings_figures.csv"
     output.to_csv(output_path, index=False)
+
+    print(f"{ticker}: {len(output)} of {len(calendar)} filings saved in {output_path}")
+    if missing_files:
+        print(f"filings not downloaded yet ({len(missing_files)}), run src.Source.sec_edgar.accession:")
+        for accession in missing_files:
+            print("  ", accession)
+
+    print("\nsources:")
+    for column in ("eps_source", "revenue_source", "guide_rule"):
+        print(f"  {column:<15}", output[column].value_counts(dropna=False).to_dict())
+
+    print("\nextra numbers (only in some preannouncements):")
+    for column in ("preliminary_revenue_musd", "revised_guide_musd"):
+        found = output.loc[output[column].notna(), ["date", column]]
+        print(f"  {column}:", ", ".join(f"{d} = {v}" for d, v in zip(found["date"], found[column])) or "none")
+
+    print("\nfilings without a value (expected: before Nov 2006 for EPS, before Nov 2009 for the outlook, "
+          "and the preannouncements):")
+    no_eps = output.loc[output["eps_nongaap"].isna(), "date"].tolist()
+    no_guide = output.loc[output["guide_value_musd"].isna() & output["guide_pct"].isna(), "date"].tolist()
+    print(f"  eps      ({len(no_eps)}):", ", ".join(no_eps))
+    print(f"  guidance ({len(no_guide)}):", ", ".join(no_guide))

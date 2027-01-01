@@ -484,25 +484,3 @@ if __name__ == "__main__":
 
     output_path = CALENDAR_DIR / f"{ticker}_earnings_figures.csv"
     output.to_csv(output_path, index=False)
-
-    print(f"{ticker}: {len(output)} of {len(calendar)} filings saved in {output_path}")
-    if missing_files:
-        print(f"filings not downloaded yet ({len(missing_files)}), run src.Source.sec_edgar.accession:")
-        for accession in missing_files:
-            print("  ", accession)
-
-    print("\nsources:")
-    for column in ("eps_source", "revenue_source", "guide_rule"):
-        print(f"  {column:<15}", output[column].value_counts(dropna=False).to_dict())
-
-    print("\nextra numbers (only in some preannouncements):")
-    for column in ("preliminary_revenue_musd", "revised_guide_musd"):
-        found = output.loc[output[column].notna(), ["date", column]]
-        print(f"  {column}:", ", ".join(f"{d} = {v}" for d, v in zip(found["date"], found[column])) or "none")
-
-    print("\nfilings without a value (expected: before Nov 2006 for EPS, before Nov 2009 for the outlook, "
-          "and the preannouncements):")
-    no_eps = output.loc[output["eps_nongaap"].isna(), "date"].tolist()
-    no_guide = output.loc[output["guide_value_musd"].isna() & output["guide_pct"].isna(), "date"].tolist()
-    print(f"  eps      ({len(no_eps)}):", ", ".join(no_eps))
-    print(f"  guidance ({len(no_guide)}):", ", ".join(no_guide))

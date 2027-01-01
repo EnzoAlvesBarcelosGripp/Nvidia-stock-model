@@ -395,32 +395,14 @@ if __name__ == "__main__":
 
     output_path = CALENDAR_DIR / f"{ticker}_earnings_surprise.csv"
     surprises.to_csv(output_path, index=False, date_format="%Y-%m-%d")
-    print(f"{ticker}: {len(surprises)} announcements saved in {output_path}\n")
 
-    print("extra filings:")
     extras = figures[figures["filing_type"] != "regular"]
     for _, row in extras.iterrows():
         print(f"  {row['date'].date()}  {row['filing_type']:<20} quarter {row['quarter_id'].date()}")
 
-    print("\nannouncements per metric (new / repeat):")
     for metric, group in surprises.groupby("metric"):
         repeats = (group["note"] == "repeat").sum()
         with_surprise = group["surprise_pct"].notna().sum()
         print(f"  {metric:<18} {len(group) - repeats:3d} / {repeats}   with a surprise: {with_surprise}")
 
     mismatches = check_against_yahoo(surprises)
-    print(f"\nEPS vs Yahoo since 2021 (rounded to 2 decimals): "
-          f"{'all match' if mismatches.empty else f'{len(mismatches)} mismatches'}")
-    if not mismatches.empty:
-        print(mismatches.to_string(index=False))
-
-    known = KNOWN_ALERTS.get(ticker, {})
-    messages = alerts(figures, surprises)
-    new_messages = [m for m in messages if m not in known]
-    print(f"\nknown alerts ({len(messages) - len(new_messages)}), already checked:")
-    for message in messages:
-        if message in known:
-            print(f"   {message}  ({known[message]})")
-    print(f"\nNEW alerts ({len(new_messages)}):" + ("" if new_messages else " none"))
-    for message in new_messages:
-        print("  ", message)

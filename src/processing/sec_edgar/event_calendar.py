@@ -56,21 +56,11 @@ if __name__ == "__main__":
     out = PROJECT_ROOT / OUT_DIR
     out.mkdir(parents=True, exist_ok=True)
     cal.to_csv(out / f"{ticker}_earnings.csv", index=False)
-    print(f"{ticker}: {len(cal)} earnings releases, {cal['date'].min().date()} -> {cal['date'].max().date()}")
-    print("after close:", int(cal["after_close"].sum()), "of", len(cal))
-    print("kind:", cal["kind"].value_counts().to_dict())
 
     reg = cal[cal["kind"] == "regular"]
     per_year = reg.groupby(reg["date"].dt.year).size()
-    print("\nregular per year:", per_year.to_dict())
     odd = per_year[(per_year != 4) & (per_year.index > per_year.index.min()) & (per_year.index < per_year.index.max())]
-    print("complete years without 4 regular releases:", odd.to_dict() or "none")
-    print("\npreannouncements:")
-    print(cal[cal["kind"] == "preannouncement"][["date", "accepted_et"]].to_string(index=False))
 
     # check against the dates in docs/business understanding/value chain/03-calendar.md
     known_2026 = pd.to_datetime(["2026-02-25", "2026-05-20", "2026-08-26", "2026-11-17"])
     found_2026 = pd.DatetimeIndex(cal.loc[(cal["date"].dt.year == 2026) & (cal["kind"] == "regular"), "date"])
-    print("\n2026 in the doc but not found:", [d.date() for d in known_2026.difference(found_2026)])
-    print("2026 found but not in the doc :", [d.date() for d in found_2026.difference(known_2026)])
-    print(cal[cal["date"].dt.year == 2026][["date", "accepted_et", "after_close", "kind"]].to_string(index=False))
